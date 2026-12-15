@@ -59,57 +59,7 @@ createServer(async (request, response) => {
       .prepare('UPDATE bookings SET cancelled_at = ? WHERE id = ? AND cancelled_at IS NULL')
       .run(new Date().toISOString(), id);
     if (result.changes === 0) {
-      const changeRoomMatch = url.pathname.match(/^\/api\/bookings\/(\d+)\/change-room$/);
-  if (request.method === 'PATCH' && changeRoomMatch) {
-    const id = Number(changeRoomMatch[1]);
-    let body;
-    try {
-      body = await readJson(request);
-    } catch {
-      return send(response, 400, {error: 'Thông tin chưa hợp lệ'});
-    }
-    const roomId = Number(body?.roomId);
-    if (!roomId) {
-      return send(response, 400, {error: 'Thông tin chưa hợp lệ'});
-    }
-    const existing = db
-      .prepare('SELECT id, room_id, owner, title, date, start_time, end_time FROM bookings WHERE id = ? AND cancelled_at IS NULL')
-      .get(id);
-    if (!existing) {
       return send(response, 404, {error: 'Không tìm thấy'});
-    }
-    if (existing.room_id === roomId) {
-      return send(response, 400, {error: 'Phòng đích phải khác phòng hiện tại'});
-    }
-    const clash = db
-      .prepare('SELECT id FROM bookings WHERE room_id = ? AND date = ? AND cancelled_at IS NULL AND start_time < ? AND end_time > ?')
-      .get(roomId, existing.date, existing.end_time, existing.start_time);
-    if (clash) {
-      return send(response, 409, {error: 'Phòng đích đã có người đặt trong giờ này'});
-    }
-    let newId;
-    db.exec('BEGIN');
-    try {
-      const updated = db
-        .prepare('UPDATE bookings SET cancelled_at = ? WHERE id = ? AND cancelled_at IS NULL')
-        .run(new Date().toISOString(), id);
-      if (updated.changes === 0) {
-        db.exec('ROLLBACK');
-        return send(response, 404, {error: 'Không tìm thấy'});
-      }
-      const inserted = db
-        .prepare('INSERT INTO bookings (room_id, owner, title, date, start_time, end_time) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(roomId, existing.owner, existing.title, existing.date, existing.start_time, existing.end_time);
-      newId = Number(inserted.lastInsertRowid);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-    const created = db.prepare(`${BOOKING_SELECT} WHERE b.id = ?`).get(newId);
-    return send(response, 200, created);
-  }
-  return send(response, 404, {error: 'Không tìm thấy'});
     }
     return send(response, 200, {ok: true});
   }
@@ -130,57 +80,7 @@ createServer(async (request, response) => {
       .prepare('SELECT id, room_id, owner, title, date FROM bookings WHERE id = ? AND cancelled_at IS NULL')
       .get(id);
     if (!existing) {
-      const changeRoomMatch = url.pathname.match(/^\/api\/bookings\/(\d+)\/change-room$/);
-  if (request.method === 'PATCH' && changeRoomMatch) {
-    const id = Number(changeRoomMatch[1]);
-    let body;
-    try {
-      body = await readJson(request);
-    } catch {
-      return send(response, 400, {error: 'Thông tin chưa hợp lệ'});
-    }
-    const roomId = Number(body?.roomId);
-    if (!roomId) {
-      return send(response, 400, {error: 'Thông tin chưa hợp lệ'});
-    }
-    const existing = db
-      .prepare('SELECT id, room_id, owner, title, date, start_time, end_time FROM bookings WHERE id = ? AND cancelled_at IS NULL')
-      .get(id);
-    if (!existing) {
       return send(response, 404, {error: 'Không tìm thấy'});
-    }
-    if (existing.room_id === roomId) {
-      return send(response, 400, {error: 'Phòng đích phải khác phòng hiện tại'});
-    }
-    const clash = db
-      .prepare('SELECT id FROM bookings WHERE room_id = ? AND date = ? AND cancelled_at IS NULL AND start_time < ? AND end_time > ?')
-      .get(roomId, existing.date, existing.end_time, existing.start_time);
-    if (clash) {
-      return send(response, 409, {error: 'Phòng đích đã có người đặt trong giờ này'});
-    }
-    let newId;
-    db.exec('BEGIN');
-    try {
-      const updated = db
-        .prepare('UPDATE bookings SET cancelled_at = ? WHERE id = ? AND cancelled_at IS NULL')
-        .run(new Date().toISOString(), id);
-      if (updated.changes === 0) {
-        db.exec('ROLLBACK');
-        return send(response, 404, {error: 'Không tìm thấy'});
-      }
-      const inserted = db
-        .prepare('INSERT INTO bookings (room_id, owner, title, date, start_time, end_time) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(roomId, existing.owner, existing.title, existing.date, existing.start_time, existing.end_time);
-      newId = Number(inserted.lastInsertRowid);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-    const created = db.prepare(`${BOOKING_SELECT} WHERE b.id = ?`).get(newId);
-    return send(response, 200, created);
-  }
-  return send(response, 404, {error: 'Không tìm thấy'});
     }
     const clash = db
       .prepare('SELECT id FROM bookings WHERE room_id = ? AND date = ? AND cancelled_at IS NULL AND id != ? AND start_time < ? AND end_time > ?')
@@ -196,57 +96,7 @@ createServer(async (request, response) => {
         .run(new Date().toISOString(), id);
       if (updated.changes === 0) {
         db.exec('ROLLBACK');
-        const changeRoomMatch = url.pathname.match(/^\/api\/bookings\/(\d+)\/change-room$/);
-  if (request.method === 'PATCH' && changeRoomMatch) {
-    const id = Number(changeRoomMatch[1]);
-    let body;
-    try {
-      body = await readJson(request);
-    } catch {
-      return send(response, 400, {error: 'Thông tin chưa hợp lệ'});
-    }
-    const roomId = Number(body?.roomId);
-    if (!roomId) {
-      return send(response, 400, {error: 'Thông tin chưa hợp lệ'});
-    }
-    const existing = db
-      .prepare('SELECT id, room_id, owner, title, date, start_time, end_time FROM bookings WHERE id = ? AND cancelled_at IS NULL')
-      .get(id);
-    if (!existing) {
-      return send(response, 404, {error: 'Không tìm thấy'});
-    }
-    if (existing.room_id === roomId) {
-      return send(response, 400, {error: 'Phòng đích phải khác phòng hiện tại'});
-    }
-    const clash = db
-      .prepare('SELECT id FROM bookings WHERE room_id = ? AND date = ? AND cancelled_at IS NULL AND start_time < ? AND end_time > ?')
-      .get(roomId, existing.date, existing.end_time, existing.start_time);
-    if (clash) {
-      return send(response, 409, {error: 'Phòng đích đã có người đặt trong giờ này'});
-    }
-    let newId;
-    db.exec('BEGIN');
-    try {
-      const updated = db
-        .prepare('UPDATE bookings SET cancelled_at = ? WHERE id = ? AND cancelled_at IS NULL')
-        .run(new Date().toISOString(), id);
-      if (updated.changes === 0) {
-        db.exec('ROLLBACK');
         return send(response, 404, {error: 'Không tìm thấy'});
-      }
-      const inserted = db
-        .prepare('INSERT INTO bookings (room_id, owner, title, date, start_time, end_time) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(roomId, existing.owner, existing.title, existing.date, existing.start_time, existing.end_time);
-      newId = Number(inserted.lastInsertRowid);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
-    const created = db.prepare(`${BOOKING_SELECT} WHERE b.id = ?`).get(newId);
-    return send(response, 200, created);
-  }
-  return send(response, 404, {error: 'Không tìm thấy'});
       }
       const inserted = db
         .prepare('INSERT INTO bookings (room_id, owner, title, date, start_time, end_time) VALUES (?, ?, ?, ?, ?, ?)')
